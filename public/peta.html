@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Peta Harga & Stok Sembako Palopo</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#eef2f3;--card:#fff;--tx:#12222b;--mut:#56686f;--bd:#d3dde0;--ac:#0a6f7a;--bad:#c8432b;--warn:#b7791f;--ok:#2f7d4f;--none:#8a979c;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1a1f;--card:#16262d;--tx:#e6eef0;--mut:#93a8af;--bd:#27404a;--ac:#4fc3d0;--bad:#ff8068;--warn:#e8b04a;--ok:#5fcf8c;--none:#6f848b;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:20px 20px 4px;max-width:1280px;margin:auto}
+h1{font-size:clamp(1.5rem,3.2vw,2.2rem);margin:0;font-weight:800;letter-spacing:-.02em}
+header p{margin:4px 0 0;color:var(--mut);max-width:60ch}
+main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;max-width:1280px;margin:auto;padding:16px 20px 40px}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px}
+#map{height:min(70vh,560px);min-height:320px;border-radius:8px;border:1px solid var(--bd)}
+label{display:block;font-weight:600;margin-bottom:4px}
+select,input,textarea,button{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:9px 10px;width:100%}
+button{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:600;cursor:pointer}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
+.sum div{border-left:4px solid var(--ac);padding:2px 10px}
+.sum b{display:block;font-size:1.15rem}
+.sum span{color:var(--mut);font-size:.85rem}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.85rem;color:var(--mut);margin:10px 0 0}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.row{padding:10px 0;border-top:1px solid var(--bd)}
+.row .top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.bar{height:8px;border-radius:4px;background:var(--bd);margin:6px 0 4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ac)}
+.bar i.hi{background:var(--bad)}
+.meta{font-size:.85rem;color:var(--mut)}
+.tag{font-size:.8rem;font-weight:600;padding:1px 8px;border-radius:99px;border:1px solid currentColor}
+.state{padding:24px 8px;text-align:center;color:var(--mut)}
+.err{color:var(--bad)}
+details{margin-top:16px}
+summary{cursor:pointer;font-weight:600}
+form{display:grid;gap:10px;margin-top:10px}
+.msg{margin-top:8px;font-size:.9rem}
+</style>
+</head>
+<body>
+<header>
+  <h1>Harga dan stok sembako di Palopo</h1>
+  <p>Pilih komoditas untuk melihat harga terbaru di tiap pasar, pasar termurah, dan stok yang mulai menipis.</p>
+</header>
+<main>
+  <section class="panel" aria-label="Peta pasar">
+    <div id="map" role="application" aria-label="Peta lokasi pasar"></div>
+    <p class="legend">
+      <span><i class="dot" style="background:var(--ok)"></i>Harga wajar</span>
+      <span><i class="dot" style="background:var(--bad)"></i>Di atas harga acuan</span>
+      <span><i class="dot" style="background:var(--none)"></i>Belum ada data</span>
+      <span>Garis tepi: hijau stok aman, kuning menipis, merah kosong</span>
+    </p>
+  </section>
+
+  <section class="panel" aria-live="polite">
+    <label for="komoditas">Komoditas</label>
+    <select id="komoditas"><option>Memuat komoditas…</option></select>
+    <div id="summary" class="sum"></div>
+    <div id="list"></div>
+
+    <details>
+      <summary>Lapor harga atau stok yang Anda temui</summary>
+      <form id="form">
+        <div><label for="rp-pasar">Pasar</label><select id="rp-pasar" required></select></div>
+        <div><label for="rp-harga">Harga (Rp)</label><input id="rp-harga" type="number" min="100" inputmode="numeric"></div>
+        <div><label for="rp-stok">Kondisi stok</label>
+          <select id="rp-stok"><option value="">Tidak dilaporkan</option><option value="tersedia">Tersedia</option><option value="menipis">Menipis</option><option value="kosong">Kosong</option></select></div>
+        <div><label for="rp-nama">Nama Anda</label><input id="rp-nama" required maxlength="100"></div>
+        <button type="submit">Kirim laporan</button>
+        <div id="rp-msg" class="msg" role="status"></div>
+      </form>
+    </details>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rp = n => n == null ? '–' : 'Rp' + Number(n).toLocaleString('id-ID');
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const stokLabel = {aman:'Stok aman', menipis:'Stok menipis', kosong:'Stok kosong'};
+
+async function api(path, opt = {}) {
+  const r = await fetch('/api' + path, {headers:{Accept:'application/json','Content-Type':'application/json'}, ...opt});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.message || 'Terjadi kesalahan (' + r.status + ')'); e.errors = j.errors; throw e; }
+  return j;
+}
+
+const map = L.map('map').setView([-2.9946, 120.1968], 13);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'}).addTo(map);
+const layer = L.layerGroup().addTo(map);
+let current = null;
+
+function renderMap(features) {
+  layer.clearLayers();
+  features.forEach(f => {
+    const p = f.properties, [lng, lat] = f.geometry.coordinates;
+    const fill = p.latest_price == null ? '--none' : p.above_reference ? '--bad' : '--ok';
+    const edge = {aman:'--ok', menipis:'--warn', kosong:'--bad'}[p.stock_status] || '--none';
+    L.circleMarker([lat, lng], {radius:11, weight:4, color:css(edge), fillColor:css(fill), fillOpacity:.9})
+      .bindPopup(`<b>${esc(p.name)}</b><br>${esc(p.region)}<br>Harga: ${rp(p.latest_price)}<br>${esc(stokLabel[p.stock_status] || 'Stok belum tercatat')}`)
+      .addTo(layer);
+  });
+}
+
+function renderTable(cmp, features) {
+  const stock = Object.fromEntries(features.map(f => [f.properties.id, f.properties]));
+  const rows = cmp.data;
+  if (!rows.length) { $('#summary').innerHTML = ''; $('#list').innerHTML = '<p class="state">Belum ada harga untuk komoditas ini. Coba komoditas lain atau kirim laporan.</p>'; return; }
+  const s = cmp.summary, ref = cmp.commodity.reference_price;
+  $('#summary').innerHTML =
+    `<div><b>${rp(s.min)}</b><span>Termurah: ${esc(s.cheapest_market)}</span></div>` +
+    `<div><b>${rp(s.max)}</b><span>Termahal: ${esc(s.most_expensive_market)}</span></div>` +
+    `<div><b>${rp(s.avg)}</b><span>Rata-rata ${s.markets_reporting} pasar</span></div>` +
+    `<div><b>${ref ? rp(ref) : '–'}</b><span>Harga acuan per ${esc(cmp.commodity.unit)}</span></div>`;
+  const span = Math.max(s.max - s.min, 1);
+  $('#list').innerHTML = rows.map(r => {
+    const w = 15 + 85 * (r.price - s.min) / span;
+    const st = stock[r.market_id] || {};
+    return `<div class="row"><div class="top"><strong>${esc(r.market)}</strong><strong>${rp(r.price)}</strong></div>
+      <div class="bar"><i class="${r.above_reference ? 'hi' : ''}" style="width:${w}%"></i></div>
+      <div class="meta">${esc(r.region)} · ${esc(r.recorded_at)} · ${esc(stokLabel[st.stock_status] || 'Stok belum tercatat')}${st.stock_quantity != null ? ' (' + st.stock_quantity + ' ' + esc(cmp.commodity.unit) + ')' : ''}
+      ${r.above_reference ? ' <span class="tag" style="color:var(--bad)">Di atas acuan</span>' : ''}</div></div>`;
+  }).join('');
+}
+
+async function load(id) {
+  current = id;
+  $('#list').innerHTML = '<p class="state">Memuat harga…</p>';
+  try {
+    const [m, c] = await Promise.all([api('/map?commodity_id=' + id), api('/commodities/' + id + '/compare')]);
+    renderMap(m.features); renderTable(c, m.features);
+    $('#rp-pasar').innerHTML = m.features.map(f => `<option value="${f.properties.id}">${esc(f.properties.name)}</option>`).join('');
+  } catch (e) {
+    $('#summary').innerHTML = '';
+    $('#list').innerHTML = `<p class="state err">${esc(e.message)}. Pastikan server berjalan, lalu muat ulang halaman.</p>`;
+  }
+}
+
+(async () => {
+  try {
+    const j = await api('/commodities?per_page=100');
+    $('#komoditas').innerHTML = j.data.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+    $('#komoditas').addEventListener('change', e => load(e.target.value));
+    load(j.data[0].id);
+  } catch (e) {
+    $('#komoditas').innerHTML = '<option>Gagal memuat</option>';
+    $('#list').innerHTML = `<p class="state err">${esc(e.message)}</p>`;
+  }
+})();
+
+$('#form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const msg = $('#rp-msg'); msg.className = 'msg'; msg.textContent = 'Mengirim…';
+  const body = {market_id:+$('#rp-pasar').value, commodity_id:+current, reporter_name:$('#rp-nama').value,
+    reported_price:$('#rp-harga').value || null, stock_status:$('#rp-stok').value || null};
+  try {
+    const j = await api('/reports', {method:'POST', body:JSON.stringify(body)});
+    msg.textContent = j.message; e.target.reset();
+  } catch (err) {
+    msg.className = 'msg err';
+    msg.textContent = err.errors ? Object.values(err.errors).flat().join(' ') : err.message;
+  }
+});
+</script>
+</body>
+</html>
