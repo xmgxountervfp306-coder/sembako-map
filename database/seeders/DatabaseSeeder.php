@@ -15,7 +15,7 @@ use Illuminate\Database\Seeder;
 /**
  * Data uji SINTETIS (tidak memakai data pribadi nyata).
  * Harga acuan dan koordinat hanya untuk keperluan demonstrasi.
- * Akun uji: admin@sembako.test, petugas1@sembako.test, petugas2@sembako.test (password: "password").
+ * Akun uji: admin@sembako.test, petugas1@sembako.test, petugas2@sembako.test, warga@sembako.test (password: "password").
  */
 class DatabaseSeeder extends Seeder
 {
@@ -26,6 +26,7 @@ class DatabaseSeeder extends Seeder
         $admin = User::create(['name' => 'Admin Sembako', 'email' => 'admin@sembako.test', 'password' => 'password', 'role' => 'admin']);
         $p1 = User::create(['name' => 'Petugas Satu', 'email' => 'petugas1@sembako.test', 'password' => 'password', 'role' => 'petugas', 'phone' => '081200000001']);
         $p2 = User::create(['name' => 'Petugas Dua', 'email' => 'petugas2@sembako.test', 'password' => 'password', 'role' => 'petugas', 'phone' => '081200000002']);
+        User::create(['name' => 'Warga Contoh', 'email' => 'warga@sembako.test', 'password' => 'password', 'role' => 'masyarakat']);
 
         // --- Wilayah & pasar (id deterministik: 1..5) ---
         $regions = [];

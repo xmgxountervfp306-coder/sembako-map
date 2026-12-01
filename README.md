@@ -20,6 +20,21 @@ Mata kuliah Pengembangan Web (IT23310) — Universitas Mega Buana Palopo. **Mile
 5. **Kepemilikan pasar**: petugas hanya dapat mengelola pasar yang ditugaskan kepadanya (403 untuk pasar lain); pasar nonaktif tidak dapat dicatat harganya.
 6. Pasar/wilayah/kategori yang masih memiliki data turunan tidak dapat dihapus (409).
 
+## Peran pengguna
+| Role | Keterangan | Hak akses |
+|---|---|---|
+| `masyarakat` | Pengguna umum (registrasi mandiri) | Peta, pencarian toko terdekat, kalkulator, pasar murah, kirim laporan |
+| `petugas` | **Penjual**/pengelola toko (registrasi mandiri) | Kelola toko, harga, stok, dan verifikasi laporan **untuk tokonya sendiri** |
+| `admin` | Administrator (dibuat seeder) | Semua data, termasuk master data dan akun |
+
+## Fitur sesuai rancangan soal
+- **Real-time stok:** `GET /api/markets/{id}/stocks` mengembalikan stok terkini beserta `updated_at` dan `as_of`; klien memperbarui lewat polling.
+- **Pencarian toko dan rute terdekat:** `GET /api/markets/nearby?lat=&lng=&radius_km=&q=&commodity_id=&sort=distance|price` menghitung jarak (Haversine) dan memberi `route_url` (Google Maps).
+- **Kalkulator perbandingan harga:** `POST /api/calculator/compare` menghitung total daftar belanja di tiap pasar, menandai barang yang tidak tersedia, menentukan pasar termurah, dan menghitung penghematan maksimum.
+- **Informasi pasar murah:** `GET /api/cheap-markets` memeringkat pasar berdasarkan indeks harga terhadap rata-rata seluruh pasar (indeks < 1 = lebih murah).
+- **Validasi stok:** status stok otomatis (aman/menipis/kosong), validasi kecukupan stok pada kalkulator, dan penolakan input stok tidak valid.
+- **Login dan registrasi:** `POST /api/auth/register` (role `masyarakat` atau `petugas`; admin tidak bisa mendaftar sendiri) lalu login otomatis.
+
 ## Teknologi
 Laravel 11/12 (PHP ≥ 8.2), MySQL/MariaDB, Git/GitHub, Postman. Autentikasi sesi + RBAC (`admin`, `petugas`); password di-hash (cast `hashed`); CSRF aktif untuk rute web (endpoint `/api/*` dikecualikan pada UTS agar dapat diuji lewat Postman; token Sanctum direncanakan di UAS).
 
@@ -32,7 +47,7 @@ cd sembako-map
 php artisan migrate:fresh --seed
 php artisan serve
 ```
-Akun uji (dummy, password `password`): `admin@sembako.test`, `petugas1@sembako.test` (pasar 1–2), `petugas2@sembako.test` (pasar 3–4).
+Akun uji (dummy, password `password`): `admin@sembako.test`, `petugas1@sembako.test` (penjual/pengelola pasar 1–2), `petugas2@sembako.test` (pasar 3–4), `warga@sembako.test` (masyarakat).
 
 ## Pengujian API
 Impor `postman/sembako-api.postman_collection.json`, set `baseUrl` (default `http://127.0.0.1:8000`), lalu jalankan folder 1→4 secara berurutan (cookie sesi disimpan Postman). Ulangi `migrate:fresh --seed` sebelum menjalankan ulang seluruh koleksi. Koleksi mencakup kasus sukses dan gagal (422, 401, 403, 404, 409).

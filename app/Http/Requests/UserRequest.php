@@ -18,7 +18,7 @@ class UserRequest extends FormRequest
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($id)],
             'password' => [$creating ? 'required' : 'nullable', Password::min(8)],
-            'role' => ['required', Rule::in(['admin', 'petugas'])],
+            'role' => ['required', Rule::in(['admin', 'petugas', 'masyarakat'])],
             'phone' => ['nullable', 'string', 'max:30'],
             'is_active' => ['sometimes', 'boolean'],
         ];

@@ -41,6 +41,28 @@ class StockController extends Controller
         return response()->json(['count' => $rows->count(), 'data' => $rows]);
     }
 
+    /** Publik: stok terkini satu pasar (untuk tampilan real-time lewat polling). */
+    public function byMarket(Market $market)
+    {
+        $rows = Stock::with('commodity:id,name,unit')->where('market_id', $market->id)
+            ->orderBy('commodity_id')->get()
+            ->map(fn ($s) => [
+                'commodity_id' => $s->commodity_id,
+                'commodity' => $s->commodity->name,
+                'unit' => $s->commodity->unit,
+                'quantity' => (float) $s->quantity,
+                'status' => $s->status,
+                'citizen_status' => $s->citizen_status,
+                'updated_at' => $s->updated_at->toIso8601String(),
+            ]);
+
+        return response()->json([
+            'market' => $market->only(['id', 'name']),
+            'as_of' => now()->toIso8601String(),
+            'data' => $rows,
+        ]);
+    }
+
     /** Buat atau perbarui stok satu komoditas di satu pasar. */
     public function upsert(StockRequest $request, Market $market, Commodity $commodity)
     {

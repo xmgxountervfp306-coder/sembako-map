@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
+use App\Http\Requests\RegisterRequest;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -20,6 +22,19 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         return response()->json(['message' => 'Login berhasil.', 'user' => Auth::user()]);
+    }
+
+    /** Registrasi mandiri: masyarakat (default) atau petugas/penjual. */
+    public function register(RegisterRequest $request)
+    {
+        $data = $request->validated();
+        $data['role'] = $data['role'] ?? 'masyarakat';
+
+        $user = User::create($data);
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        return response()->json(['message' => 'Registrasi berhasil.', 'user' => $user], 201);
     }
 
     public function logout(Request $request)
